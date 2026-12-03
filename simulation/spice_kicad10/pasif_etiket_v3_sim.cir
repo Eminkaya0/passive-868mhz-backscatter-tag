@@ -1,0 +1,85 @@
+.title KiCad schematic
+.model __Z1 D
++           is=1p
++           rs=5
++           n=1.1
++           bv=3.3
++           ibv=1m
+.model __D2A D
++            is=5u
++            rs=20
++            n=1.05
++            tt=10p
++            cjo=0.14p
++            vj=0.34
++            mj=0.40
++            eg=0.69
++            xti=2
++            bv=2.5
++            ibv=100u
+.model __D2B D
++            is=5u
++            rs=20
++            n=1.05
++            tt=10p
++            cjo=0.14p
++            vj=0.34
++            mj=0.40
++            eg=0.69
++            xti=2
++            bv=2.5
++            ibv=100u
+.model __D1A D
++            is=5u
++            rs=20
++            n=1.05
++            tt=10p
++            cjo=0.14p
++            vj=0.34
++            mj=0.40
++            eg=0.69
++            xti=2
++            bv=2.5
++            ibv=100u
+.model __D1B D
++            is=5u
++            rs=20
++            n=1.05
++            tt=10p
++            cjo=0.14p
++            vj=0.34
++            mj=0.40
++            eg=0.69
++            xti=2
++            bv=2.5
++            ibv=100u
+.model __S_BS SW
++             vt=1.0
++             ron=4
++             roff=1Meg
+.tran 0.15n 16u 0 0.15n
+.model SW_COLD SW(vt=2.15 vh=0.20 ron=2 roff=100Meg)
+C_ST /V_RECT 0 220p
+S_LOAD /V_RECT /VDD_MCU /V_RECT 0 SW_COLD
+R_SUP /V_RECT 0 15Meg
+DZ1 0 /V_RECT __Z1
+C6 /V_RECT 0 33p
+C7 /VDD_MCU 0 22p
+R_PIC10 /VDD_MCU 0 18k
+C4 /RF_IN Net-_D2A-K_ 33p
+D2A Net-_D1B-K_ Net-_D2A-K_ __D2A
+D2B Net-_D2A-K_ /V_RECT __D2B
+D1A 0 Net-_D1A-K_ __D1A
+C5 Net-_D1B-K_ 0 33p
+D1B Net-_D1A-K_ Net-_D1B-K_ __D1B
+RL1 Net-_L1-Pad2_ /RF_IN 1.5
+C3 /RF_IN Net-_D1A-K_ 33p
+C2 /RF_IN 0 0.5p
+V1 /RF_SRC 0 DC 0 SIN( 0 0.356 866.5Meg 0 0 0 ) AC 1  
+V2 /SW_CTRL 0 PULSE( 0 2.2 10u 5n 5n 495n 1u ) 
+C_BLK /RF_BAL Net-_S_BS-N+_ 100p
+S_BS Net-_S_BS-N+_ 0 /SW_CTRL 0 __S_BS
+C1 /RF_BAL 0 3.3p
+R_ANT /RF_SRC /RF_BAL 50
+L1 /RF_BAL Net-_L1-Pad2_ 39n
+.end

@@ -1,0 +1,81 @@
+.title KiCad schematic
+.model __S1 SW
++           vt=1.0
++           ron=4
++           roff=1Meg
+.model __D1A D
++            is=5u
++            rs=20
++            n=1.05
++            tt=10p
++            cjo=0.14p
++            vj=0.34
++            mj=0.40
++            eg=0.69
++            xti=2
++            bv=2.5
++            ibv=100u
+.model __D1B D
++            is=5u
++            rs=20
++            n=1.05
++            tt=10p
++            cjo=0.14p
++            vj=0.34
++            mj=0.40
++            eg=0.69
++            xti=2
++            bv=2.5
++            ibv=100u
+.model __D2A D
++            is=5u
++            rs=20
++            n=1.05
++            tt=10p
++            cjo=0.14p
++            vj=0.34
++            mj=0.40
++            eg=0.69
++            xti=2
++            bv=2.5
++            ibv=100u
+.model __D2B D
++            is=5u
++            rs=20
++            n=1.05
++            tt=10p
++            cjo=0.14p
++            vj=0.34
++            mj=0.40
++            eg=0.69
++            xti=2
++            bv=2.5
++            ibv=100u
+.model __Z1 D
++           is=1p
++           rs=5
++           n=1.1
++           bv=3.3
++           ibv=1m
+.tran 0.1n 8u 0 0.1n
+R_ANT /RF_SRC /RF_BAL 50
+C_BLK /RF_BAL Net-_S1-N+_ 100p
+C1 /RF_BAL 0 3.3p
+V1 /RF_SRC 0 DC 0 SIN( 0 0.632 866.5Meg 0 0 0 ) AC 1  
+V2 /SW_CTRL 0 PULSE( 0 2.5 4u 5n 5n 495n 1u ) 
+C3 /RF_IN /D_MID1 33p
+C4 /RF_IN /D_MID3 33p
+S1 Net-_S1-N+_ 0 /SW_CTRL 0 __S1
+L1 /RF_BAL Net-_L1-Pad2_ 39n
+C2 /RF_IN 0 0.5p
+RL1 Net-_L1-Pad2_ /RF_IN 1.5
+D1A 0 /D_MID1 __D1A
+D1B /D_MID1 /D_MID2 __D1B
+D2A /D_MID2 /D_MID3 __D2A
+D2B /D_MID3 /V_RECT __D2B
+DZ1 0 /V_RECT __Z1
+C6 /V_RECT 0 33p
+C_SIM /V_RECT 0 220p
+R_LOAD /V_RECT 0 100k
+C5 /D_MID2 0 33p
+.end

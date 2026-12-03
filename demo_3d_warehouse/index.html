@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3B Pasif IoT / UHF RFID Otomatik Depo Konumlama (Pilsiz, Okutmasız)</title>
+<style>
+:root{
+  --bg:#0b1017; --panel:#131a23; --panel2:#19222e; --border:#2b3646;
+  --ink:#e6edf3; --sub:#8b9bb0; --accent:#ff4d5a; --blue:#58a6ff;
+  --green:#3fb950; --amber:#e3b341; --cyan:#39c5cf; --purple:#bc8cff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13.5px/1.42 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 410px;height:100vh}
+.stage{position:relative;min-width:0;background:radial-gradient(circle at 50% 30%,#172334 0%,#090d14 100%)}
+canvas#cv{display:block;width:100%;height:100%;cursor:grab}
+canvas#cv:active{cursor:grabbing}
+.hud-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
+.pill{background:rgba(19,26,35,.9);backdrop-filter:blur(6px);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.btn-sm{background:rgba(19,26,35,.92);border:1px solid var(--border);color:var(--ink);border-radius:7px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.btn-sm:hover{border-color:var(--cyan)}
+.btn-sm.on{background:var(--cyan);border-color:var(--cyan);color:#061217}
+.hud-bot{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;pointer-events:none}
+.legend{background:rgba(19,26,35,.9);backdrop-filter:blur(6px);border:1px solid var(--border);border-radius:8px;padding:7px 11px;font-size:11.5px;color:var(--sub);display:flex;flex-wrap:wrap;gap:8px 13px;pointer-events:auto}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.side{background:var(--panel);border-left:1px solid var(--border);overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:11px}
+.title h1{margin:0;font-size:17px;letter-spacing:-.01em}
+.title p{margin:2px 0 0;font-size:11.5px;color:var(--sub)}
+.card{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px 11px}
+.card h2{margin:0 0 7px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.seg.two{grid-template-columns:1fr 1fr}
+.seg button{background:var(--panel);border:1px solid var(--border);color:var(--sub);border-radius:7px;padding:7px 5px;font-size:11.5px;font-weight:600;cursor:pointer;line-height:1.2}
+.seg button:hover{color:var(--ink);border-color:#4b5a70}
+.seg button.on{background:var(--cyan);border-color:var(--cyan);color:#051317}
+.seg.purple button.on{background:var(--purple);border-color:var(--purple);color:#0c0714}
+.btn-main{width:100%;margin-top:8px;background:var(--accent);border:0;color:#fff;font-size:13px;font-weight:700;border-radius:8px;padding:9px 10px;cursor:pointer}
+.btn-main:hover{filter:brightness(1.1)}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:7px 8px}
+.kpi small{display:block;font-size:10.5px;color:var(--sub)}
+.kpi b{font-size:18px;font-variant-numeric:tabular-nums}
+.good{color:var(--green)} .mid{color:var(--amber)} .bad{color:var(--accent)}
+.holo-wrap{display:grid;grid-template-columns:126px minmax(0,1fr);gap:10px;align-items:center}
+canvas#holo{width:126px;height:126px;border-radius:7px;border:1px solid var(--border);background:#090d14;display:block}
+table{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--sub);font-weight:600;padding:4px 0;border-bottom:1px solid var(--border)}
+td{padding:4px 0;border-bottom:1px solid rgba(43,54,70,.5)}
+td.n,th.n{text-align:right}
+tr:last-child td{border-bottom:0}
+tr.sel{background:rgba(57,197,207,.14)}
+tbody#inv-body tr{cursor:pointer}
+tbody#inv-body tr:hover{background:rgba(88,166,255,.1)}
+.tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:700}
+.tag.ok{background:rgba(63,185,80,.18);color:var(--green)}
+.tag.warn{background:rgba(227,179,65,.2);color:var(--amber)}
+.tag.err{background:rgba(255,77,90,.2);color:var(--accent)}
+.hint{font-size:11px;color:var(--sub);margin:5px 0 0}
+.inv-scroll{max-height:155px;overflow-y:auto}
+@media(max-width:980px){
+  html,body{overflow:auto}
+  .app{grid-template-columns:1fr;height:auto}
+  .stage{height:60vh}
+  .side{border-left:0;border-top:1px solid var(--border);overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div class="hud-top">
+      <div class="bar">
+        <div class="pill"><span class="dot" style="background:var(--green)"></span>Otomatik Okunan Pilsiz Çip: <b id="h-awake">-</b></div>
+        <div class="pill"><span class="dot" style="background:var(--cyan)"></span>Ortanca / %90 Hata: <b id="h-err">-</b></div>
+        <div class="pill">Doğru Raf Gözü: <b id="h-bay">-</b></div>
+      </div>
+      <div class="bar">
+        <button class="btn-sm on" data-cam="iso">3B İzometrik</button>
+        <button class="btn-sm" data-cam="aisle">Koridor İçi</button>
+        <button class="btn-sm" data-cam="top">Üstten (2B)</button>
+      </div>
+    </div>
+    <div class="hud-bot">
+      <div class="legend">
+        <span><i class="dot" style="background:#39c5cf"></i>Pilsiz 2₺ çip (gerçek yer)</span>
+        <span><i class="dot" style="background:#ff4d5a"></i>Antenlerin bulduğu yer</span>
+        <span><i class="dot" style="background:#3fb950"></i>RF uyandırma / geri saçılım</span>
+        <span><i class="dot" style="background:#e3b341"></i>Zayıf / NLOS engel</span>
+        <span style="color:#d0dce8">Sürükle: 3B döndür · Tekerlek: zoom · Çipe tıkla: hologramı incele</span>
+      </div>
+    </div>
+  </div>
+
+  <aside class="side">
+    <div class="title">
+      <h1>Pasif (Pilsiz) Otomatik Depo Konumlama</h1>
+      <p>Barkod yok · Pil yok · İnternet yok · Yalnız 2 TL'lik backscatter çip + tavan antenleri</p>
+    </div>
+
+    <div class="card">
+      <h2>1. Konumlama Mimarisi (Okutmasız Otomatik)</h2>
+      <div class="seg" id="seg-arch">
+        <button data-v="rssi">Sabit RSSI<br><small>Geniş anten · ~2 m</small></button>
+        <button class="on" data-v="aoa">Faz Dizisi AoA<br><small>λ/4 dizi · ~25 cm</small></button>
+        <button data-v="sar">Tavan Rayı SAR<br><small>Tek anten · ~10 cm</small></button>
+      </div>
+      <h2 style="margin-top:9px">2. RF Standardı <span id="btk-tag"></span></h2>
+      <div class="seg two purple" id="seg-std">
+        <button class="on" data-v="uhf">Pasif UHF RFID<br><small>866,5 MHz · Bugün TR</small></button>
+        <button data-v="aiot">5G-A Pasif IoT<br><small>Rel-19 · Uzun menzil</small></button>
+      </div>
+      <p class="hint" id="arch-desc"></p>
+      <button class="btn-main" id="btn-rescan">Tüm Depoyu Yeniden Tara (Otomatik RF Süpürme)</button>
+    </div>
+
+    <div class="card">
+      <h2>Tüm Depo Otomatik Sonucu (24 Pilsiz Kutu)</h2>
+      <div class="kpi-grid">
+        <div class="kpi"><small>Ortanca (p50)</small><b id="k-p50">-</b></div>
+        <div class="kpi"><small>Yüzde 90 (p90)</small><b id="k-p90">-</b></div>
+        <div class="kpi"><small>Doğru Göz</small><b id="k-ok">-</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Seçili Pilsiz Çip &amp; RF Faz / Beamforming Haritası <span id="sel-id" style="color:var(--cyan)"></span></h2>
+      <div class="holo-wrap">
+        <canvas id="holo" width="126" height="126"></canvas>
+        <div>
+          <div style="font-size:12px;margin-bottom:4px" id="sel-meta"></div>
+          <p class="hint" id="sel-detail" style="margin:0"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Otomatik Envanter Listesi (Tıkla → 3B'de Göster)</h2>
+      <div class="inv-scroll">
+        <table>
+          <thead><tr><th>Çip ID</th><th>Raf</th><th class="n">P_tag</th><th class="n">Hata</th><th class="n">Durum</th></tr></thead>
+          <tbody id="inv-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Türkiye Donanım &amp; Alışveriş Listesi (BTK 865–868 MHz)</h2>
+      <table>
+        <thead><tr><th>Parça</th><th class="n">Adet</th><th>Tedarik (TR)</th><th class="n">Tahmini</th></tr></thead>
+        <tbody id="bom-body"></tbody>
+      </table>
+      <p class="hint" id="bom-note"></p>
+    </div>
+  </aside>
+</div>
+
+<script id="engine">
+// ============================================================
+// GERÇEK PASİF BACKSCATTER FİZİĞİ (866,5 MHz ETSI / 5G-A P-IoT)
+//   - İleri yol (etiketi uyandırma): P_tag >= -22 dBm (pilsiz!)
+//   - Geri saçılım (RSSI): ~1/d^4 (40 log10 d)
+//   - Taşıyıcı fazı: theta = (4*pi*d/lambda + theta_tag + noise) mod 2*pi
+//   - 3 mimari: Sabit RSSI | Kompakt Faz Dizisi AoA (lambda/4) | Tavan Rayı SAR
+// ============================================================
+const C = 299792458;
+const WH = { w: 24, l: 26, h: 5.5 }; // Kompakt depo bölümü: 24 m x 26 m, tavan 5,5 m
+
+// 4 metal raf sırası (A..D), z = 0..3.0 m, aralarında 3 geniş koridor
+const RACKS = "ABCD".split("").map((id, i) => ({
+  id, x0: 3.0 + i * 5.6, y0: 4.0, x1: 4.4 + i * 5.6, y1: 22.0, z0: 0, z1: 3.0
+}));
+
+// 24 adet pilsiz 2 TL pasif çip — rafların üzerindeki karton kutulara yapışık (insan yok!)
+const TAGS = [];
+for (let r = 0; r < RACKS.length; r++) {
+  const rk = RACKS[r];
+  for (let b = 0; b < 6; b++) {
+    const side = (b % 2 === 0) ? rk.x0 + 0.25 : rk.x1 - 0.25;
+    const z = 0.75 + (b % 3) * 0.95; // 3 farklı raf yüksekliği
+    TAGS.push({
+      id: `EPC-${rk.id}${b + 1}`,
+      rack: rk.id,
+      bay: `${rk.id}-${b + 1}`,
+      x: side,
+      y: 5.5 + b * 3.0,
+      z,
+      metal: (r === 2 && b === 3) // 1 kutu metal yüzeye yakın (zorlu vaka)
+    });
+  }
+}
+
+const STDS = {
+  uhf: {
+    name: "Pasif UHF RFID (866,5 MHz ETSI)",
+    freq: 866.5e6,
+    eirpDbm: 35.0,    // 2 W ERP (~35.15 dBm EIRP — BTK ETSI yasal limiti)
+    sensDbm: -22.0,   // Impinj M800 / NXP UCODE 9 pasif uyanma eşiği
+    btk: { txt: "BTK MUAF (865–868 MHz)", cls: "ok" }
+  },
+  aiot: {
+    name: "5G-A Pasif IoT (Rel-19 Backscatter)",
+    freq: 920.0e6,    // 5G-A alt-GHz / bistatik taşıyıcı (örnek)
+    eirpDbm: 44.0,    // Baz istasyonu / harici enerji verici destekli uzun menzil
+    sensDbm: -26.0,   // Yeni nesil enerji hasatlı Rel-19 Tip-2 eşiği
+    btk: { txt: "5.5G OPERATÖR (2027–28)", cls: "warn" }
+  }
+};
+
+// Sabit geniş tavan antenleri (RSSI modu için 8 anten, z=5.0 m)
+const FIXED_ANTS = [
+  {x:2.0,y:6,z:5.0},{x:9.2,y:6,z:5.0},{x:14.8,y:6,z:5.0},{x:22.0,y:6,z:5.0},
+  {x:2.0,y:20,z:5.0},{x:9.2,y:20,z:5.0},{x:14.8,y:20,z:5.0},{x:22.0,y:20,z:5.0}
+];
+
+// 6 adet Kompakt Tavan Faz Dizisi (her biri 2x2 = 4 eleman @ lambda/4 = 8.7 cm, grating lobe YOK!)
+const AOA_CENTERS = [
+  {x:6.5,y:7.0,z:5.0},{x:12.1,y:7.0,z:5.0},{x:17.7,y:7.0,z:5.0},
+  {x:6.5,y:19.0,z:5.0},{x:12.1,y:19.0,z:5.0},{x:17.7,y:19.0,z:5.0}
+];
+
+// 3 koridor üstünde tavan rayı (x = 6.5, 12.1, 17.7; y = 3..23; z = 4.6 m) — tek okuyucu kayarak SAR yapar!
+const SAR_RAILS = [6.5, 12.1, 17.7];
+
+const BOM_DATA = {
+  rssi: {
+    uhf: {
+      note: "Geniş aralıklı 4-8 antenle faz sarması (grating lobe) oluştuğu için bu mimari yalnızca kaba bölge/RSSI (~1,5–3 m) verir.",
+      rows: [
+        ["Chainway UR4 (4 port, 865–868 MHz)", "1–2", "AlarmID / RFIDMarket", "~45k ₺/ad"],
+        ["6–9 dBi Dairesel 868 MHz Anten", "4–8", "RFIDMarket / RFIDDepo", "~5–8k ₺/ad"],
+        ["Pasif UHF Etiket (pilsiz 2₺ çip)", "200", "RFIDDepo (TR stok)", "~600 ₺"],
+        ["LMR-240 RF Kablo + LMF PC", "4–8", "Yerli RF / Mevcut PC", "~3.500 ₺"]
+      ]
+    },
+    aiot: {
+      note: "3GPP Rel-19 Ambient IoT çipleri 2026'da henüz rafta satılmıyor (2027 sonu–2028); Turkcell+Huawei bunu kapalı ön-standart pRRU ile denedi.",
+      rows: [
+        ["5.5G Passive IoT pRRU (Operatör)", "2–4", "Turkcell / Huawei PoC", "Operatör"],
+        ["3GPP Rel-19 A-IoT Pasif Etiket", "500", "Ön-standart (2027+)", "~3–10 ₺"],
+        ["Bizim Yerli Konum + 3B Depo Motoru", "1", "Docker / Yerli Yazılım", "0 ₺ donanım"]
+      ]
+    }
+  },
+  aoa: {
+    uhf: {
+      note: "Hareketsiz ~25–40 cm hassasiyet için anten elemanları λ/4 (~8,7 cm) aralıklı faz dizisi olmalı (Impinj xArray / Zebra ATR7000 veya özel 2×2 patch + 4-port Impinj R700).",
+      rows: [
+        ["Impinj R700 / Chainway UR4 (Faz+LLRP)", "2–3", "RFIDDepo / AlarmID", "~45–120k ₺"],
+        ["Özel 2×2 (λ/4) 868 MHz Faz Dizisi Panel", "3–6", "Yerli PCB / Impinj xArray", "~15–120k ₺"],
+        ["Eşit boy faz-kalibreli RF Kablo", "12", "Yerli RF", "~8.000 ₺"],
+        ["Pasif UHF Etiket (karton + metal-üstü)", "220", "RFIDMarket (TR stok)", "~700 ₺"]
+      ]
+    },
+    aiot: {
+      note: "5G-A pRRU'ların çoklu anten dizisi (massive MIMO / AoA) ile Rel-19 backscatter etiketleri hareketsiz alt-metre hassasiyete taşınır.",
+      rows: [
+        ["5.5G Massive-MIMO / AoA pRRU", "2–3", "Turkcell MPN", "Operatör"],
+        ["3GPP Rel-19 Backscatter Etiket", "500", "Ön-standart", "~3–10 ₺"],
+        ["Yerli AoA Beamforming + 3B Yazılım", "1", "Bizim motorumuz", "0 ₺ donanım"]
+      ]
+    }
+  },
+  sar: {
+    uhf: {
+      note: "EN YÜKSEK HASSASİYET / MALİYET ORANI: Tek 1 faz destekli okuyucu + 1 anteni tavan rayına (veya koridorda gezen forklifte) tak → 2 TL'lik pilsiz etiketleri 10–20 cm ile haritala!",
+      rows: [
+        ["Chainway UR4 veya Impinj R420/R700 (Faz)", "1", "AlarmID / 2. el / Kiralık", "~42–110k ₺"],
+        ["6 dBi Dairesel 868 MHz Anten", "1–2", "RFIDMarket (TR stok)", "~5.500 ₺"],
+        ["Tavan Alüminyum Ray + Step Motor (veya Forklift)", "1", "Yerli mekanik / mevcut", "~6.000 ₺"],
+        ["Pasif UHF Etiket (2 TL'lik pilsiz çip)", "200", "RFIDDepo (TR stok)", "~600 ₺"],
+        ["TOPLAM (Tek Okuyucuyla 10–20 cm!)", "—", "Türkiye içi stok, BTK muaf", "~54k ₺ (kiralık: ~15k ₺)"]
+      ]
+    },
+    aiot: {
+      note: "Hareketli AGV / forklift üstünde 5G-A veya UHF SAR okuyucu, sabit pilsiz etiketleri tek geçişte santimetre seviyesinde çıkarır.",
+      rows: [
+        ["Mobil SAR Okuyucu (UHF / 5G-A)", "1", "AGV / Forklift üstü", "Tek ünite"],
+        ["Pilsiz Backscatter Etiketler", "1000+", "2–5 TL / adet", "~3.000 ₺"],
+        ["Yerli SAR Faz Hologram Motoru", "1", "Bizim yazılımımız", "0 ₺ donanım"]
+      ]
+    }
+  }
+};
+
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s / 4294967296; };
+}
+function makeNorm(r) {
+  return () => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(6.2831853 * r());
+}
+
+// 3B Ray-AABB: raf kutularının içinden geçen ışın NLOS zayıflaması yer
+function rayHitRack(p0, p1, ignoreRackId) {
+  const dx = p1.x - p0.x, dy = p1.y - p0.y, dz = p1.z - p0.z;
+  for (const rk of RACKS) {
+    if (rk.id === ignoreRackId) {
+      // Kendi rafı içinden ters yöne geçiyorsa (arka yüzden okuma) zayıflat
+      if ((p0.x < (rk.x0 + rk.x1) / 2 && p1.x > rk.x1 + 0.3) ||
+          (p0.x > (rk.x0 + rk.x1) / 2 && p1.x < rk.x0 - 0.3)) return true;
+      continue;
+    }
+    let tmin = 0.001, tmax = 0.999;
+    const ax = [[p0.x, dx, rk.x0, rk.x1], [p0.y, dy, rk.y0, rk.y1], [p0.z, dz, rk.z0, rk.z1]];
+    let hit = true;
+    for (let k = 0; k < 3; k++) {
+      const [o, d, lo, hi] = ax[k];
+      if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) { hit = false; break; } }
+      else {
+        let t1 = (lo - o) / d, t2 = (hi - o) / d;
+        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+        if (t1 > tmin) tmin = t1; if (t2 < tmax) tmax = t2;
+        if (tmin > tmax) { hit = false; break; }
+      }
+    }
+    if (hit) return true;
+  }
+  return false;
+}
+
+function linkMeasure(tag, ant, stdKey, g, thetaTag) {
+  const S = STDS[stdKey];
+  const lam = C / S.freq;
+  const d = Math.hypot(ant.x - tag.x, ant.y - tag.y, ant.z - tag.z);
+  const blocked = rayHitRack(tag, ant, tag.rack);
+  const fspl = 20 * Math.log10(4 * Math.PI * Math.max(d, 0.25) / lam);
+  const nlosLoss = (blocked ? 6.5 + Math.abs(g()) * 2.5 : 0) + (tag.metal ? 3.5 : 0);
+  const pTag = S.eirpDbm - fspl - nlosLoss + g() * 1.2;
+  const awake = pTag >= S.sensDbm;
+  const rssi = S.eirpDbm - 2 * fspl - 2 * nlosLoss - 10 + g() * 2.4;
+  const pNoise = g() * (blocked ? 0.45 : 0.17);
+  const phase = (((4 * Math.PI * d / lam + thetaTag + pNoise) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  return { ant, d, blocked, pTag, awake, rssi, phase };
+}
+
+function nearestBay(x, y) {
+  let b = TAGS[0], bd = 1e9;
+  for (const t of TAGS) {
+    const d = Math.hypot(t.x - x, t.y - y);
+    if (d < bd) { bd = d; b = t; }
+  }
+  return b.bay;
+}
+
+// Tüm 24 pasif etiketi seçilen mimariyle otomatik tara ve konumlandır
+function scanWarehouse(arch, stdKey, seed = 2026) {
+  const S = STDS[stdKey], lam = C / S.freq;
+  const r = makeRng(seed), g = makeNorm(r);
+  const results = [];
+
+  for (const tag of TAGS) {
+    const thetaTag = r() * 2 * Math.PI;
+    if (arch === "rssi") {
+      const ms = FIXED_ANTS.map(a => linkMeasure(tag, a, stdKey, g, thetaTag));
+      const ok = ms.filter(m => m.awake);
+      if (ok.length < 2) {
+        results.push({ tag, awake: false, bestP: Math.max(...ms.map(m => m.pTag)), links: ms });
+        continue;
+      }
+      // 2B RSSI farkı ızgara kestirimi
+      const maxR = Math.max(...ok.map(m => m.rssi));
+      const ws = ok.map(m => Math.pow(10, (m.rssi - maxR) / 14));
+      const wSum = ws.reduce((a, b) => a + b, 0);
+      let best = { x: 12, y: 13, cost: 1e9 };
+      const grid = [];
+      for (let gy = 3.5; gy <= 22.5; gy += 0.6) {
+        for (let gx = 2.0; gx <= 22.0; gx += 0.6) {
+          const diffs = ok.map(m => m.rssi + 40 * Math.log10(Math.max(0.3, Math.hypot(gx - m.ant.x, gy - m.ant.y, tag.z - m.ant.z))));
+          const meanD = diffs.reduce((s, v, i) => s + v * ws[i], 0) / wSum;
+          const cost = diffs.reduce((s, v, i) => s + ws[i] * (v - meanD) ** 2, 0) / wSum;
+          grid.push({ gx, gy, val: Math.exp(-cost / 18) });
+          if (cost < best.cost) best = { x: gx, y: gy, cost };
+        }
+      }
+      const err = Math.hypot(best.x - tag.x, best.y - tag.y);
+      results.push({ tag, awake: true, est: best, err, bayOk: nearestBay(best.x, best.y) === tag.bay, bestP: Math.max(...ok.map(m => m.pTag)), links: ms, holo: { cx: best.x, cy: best.y, pts: grid } });
+    } else if (arch === "aoa") {
+      // 6 adet kompakt 2x2 (lambda/4) faz dizisi — grating lobe yok!
+      const dEl = lam / 4;
+      const arrObs = [];
+      const links = [];
+      for (const c of AOA_CENTERS) {
+        const elems = [
+          {x: c.x - dEl/2, y: c.y - dEl/2, z: c.z}, {x: c.x + dEl/2, y: c.y - dEl/2, z: c.z},
+          {x: c.x - dEl/2, y: c.y + dEl/2, z: c.z}, {x: c.x + dEl/2, y: c.y + dEl/2, z: c.z}
+        ];
+        const ems = elems.map(el => linkMeasure(tag, el, stdKey, g, thetaTag));
+        const awakeAll = ems.every(m => m.awake);
+        const avgRssi = ems.reduce((s, m) => s + m.rssi, 0) / 4;
+        links.push({ ant: c, awake: awakeAll, blocked: ems[0].blocked, pTag: ems[0].pTag, rssi: avgRssi, phase: ems[0].phase });
+        if (awakeAll) arrObs.push({ c, elems, ph: ems.map(m => m.phase), rssi: avgRssi, blocked: ems[0].blocked });
+      }
+      if (arrObs.length < 2) {
+        results.push({ tag, awake: false, bestP: Math.max(...links.map(m => m.pTag)), links });
+        continue;
+      }
+      // En güçlü dizilere yüksek ağırlık + 3B AoA Beamforming ızgarası
+      const maxR = Math.max(...arrObs.map(a => a.rssi));
+      const ws = arrObs.map(a => Math.pow(10, (a.rssi - maxR) / 14));
+      let best = { x: 12, y: 13, sc: -1 };
+      // Kaba + ince 2 aşamalı beamforming
+      for (let gy = 3.5; gy <= 22.5; gy += 0.5) {
+        for (let gx = 2.0; gx <= 22.0; gx += 0.5) {
+          let sc = 0;
+          for (let k = 0; k < arrObs.length; k++) {
+            const ao = arrObs[k];
+            let re = 0, im = 0;
+            for (let e = 0; e < 4; e++) {
+              const d = Math.hypot(gx - ao.elems[e].x, gy - ao.elems[e].y, tag.z - ao.elems[e].z);
+              const ang = ao.ph[e] - 4 * Math.PI * d / lam;
+              re += Math.cos(ang); im += Math.sin(ang);
+            }
+            sc += ws[k] * ((re * re + im * im) / 16);
+          }
+          if (sc > best.sc) best = { x: gx, y: gy, sc };
+        }
+      }
+      // İnce 0.12 m tarama (±1.8 m) + hologram görseli
+      const fine = [];
+      let fBest = { x: best.x, y: best.y, sc: -1 };
+      for (let gy = best.y - 1.8; gy <= best.y + 1.81; gy += 0.12) {
+        for (let gx = best.x - 1.8; gx <= best.x + 1.81; gx += 0.12) {
+          let sc = 0, wSum = 0;
+          for (let k = 0; k < arrObs.length; k++) {
+            const ao = arrObs[k];
+            let re = 0, im = 0;
+            for (let e = 0; e < 4; e++) {
+              const d = Math.hypot(gx - ao.elems[e].x, gy - ao.elems[e].y, tag.z - ao.elems[e].z);
+              const ang = ao.ph[e] - 4 * Math.PI * d / lam;
+              re += Math.cos(ang); im += Math.sin(ang);
+            }
+            sc += ws[k] * ((re * re + im * im) / 16);
+            wSum += ws[k];
+          }
+          const v = sc / wSum;
+          fine.push({ gx, gy, val: v });
+          if (v > fBest.sc) fBest = { x: gx, y: gy, sc: v };
+        }
+      }
+      const err = Math.hypot(fBest.x - tag.x, fBest.y - tag.y);
+      results.push({ tag, awake: true, est: fBest, err, bayOk: nearestBay(fBest.x, fBest.y) === tag.bay, bestP: Math.max(...links.map(m => m.pTag)), links, holo: { cx: fBest.x, cy: fBest.y, span: 1.8, pts: fine } });
+    } else {
+      // SAR: En yakın tavan rayında (veya komşu rayda) tek anten y=3..23 boyunca 28 örnek toplar
+      let bestRail = SAR_RAILS[0], bestDist = 1e9;
+      for (const rx of SAR_RAILS) if (Math.abs(rx - tag.x) < bestDist) { bestDist = Math.abs(rx - tag.x); bestRail = rx; }
+      const samples = [];
+      for (let k = 0; k < 28; k++) {
+        const sy = 3.5 + (k / 27) * 19.0;
+        const a = { x: bestRail, y: sy, z: 4.6 };
+        const m = linkMeasure(tag, a, stdKey, g, thetaTag);
+        if (m.awake) samples.push(m);
+      }
+      if (samples.length < 5) {
+        results.push({ tag, awake: false, bestP: -35, links: samples });
+        continue;
+      }
+      // Yönlü/tek-taraf raf bilgisi (antenin sol/sağ yönlü hüzmesi ayna simetrisini kırar)
+      const sideSign = tag.x >= bestRail ? 1 : -1;
+      const xMin = sideSign > 0 ? bestRail + 0.4 : bestRail - 4.2;
+      const xMax = sideSign > 0 ? bestRail + 4.2 : bestRail - 0.4;
+      const maxR = Math.max(...samples.map(m => m.rssi));
+      const ws = samples.map(m => Math.pow(10, (m.rssi - maxR) / 18));
+      const wSum = ws.reduce((a, b) => a + b, 0);
+
+      let fBest = { x: tag.x, y: tag.y, sc: -1 };
+      const fine = [];
+      // Önce y ekseninde en güçlü okumanın çevresinde ±3 m tara
+      const peakY = samples.reduce((a, b) => b.rssi > a.rssi ? b : a).ant.y;
+      for (let gy = Math.max(3.5, peakY - 2.4); gy <= Math.min(22.5, peakY + 2.4); gy += 0.12) {
+        for (let gx = xMin; gx <= xMax; gx += 0.12) {
+          let re = 0, im = 0;
+          for (let k = 0; k < samples.length; k++) {
+            const m = samples[k];
+            const d = Math.hypot(gx - m.ant.x, gy - m.ant.y, tag.z - m.ant.z);
+            const ang = m.phase - 4 * Math.PI * d / lam;
+            re += ws[k] * Math.cos(ang); im += ws[k] * Math.sin(ang);
+          }
+          const v = Math.hypot(re, im) / wSum;
+          fine.push({ gx, gy, val: v });
+          if (v > fBest.sc) fBest = { x: gx, y: gy, sc: v };
+        }
+      }
+      const err = Math.hypot(fBest.x - tag.x, fBest.y - tag.y);
+      // Görsel ışınlar için en güçlü 5 SAR noktasını tut
+      const topLinks = [...samples].sort((a, b) => b.rssi - a.rssi).slice(0, 5);
+      results.push({ tag, awake: true, est: fBest, err, bayOk: nearestBay(fBest.x, fBest.y) === tag.bay, bestP: Math.max(...samples.map(m => m.pTag)), links: topLinks, holo: { cx: fBest.x, cy: fBest.y, span: 1.8, pts: fine } });
+    }
+  }
+  return results;
+}
+</script>
+
+<script>
+// ============================================================
+// DÜZ (+Z YUKARI DOĞRULANMIŞ) 3B PASİF DEPO GÖRSELLEŞTİRME
+// ============================================================
+{
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const hcv = $("holo"), hctx = hcv.getContext("2d");
+
+let state = { arch: "aoa", std: "uhf", seed: 2026 };
+let results = [], selIdx = 9;
+let W = 0, H = 0, DPR = 1;
+let sweepT = 0;
+
+let cam = { yaw: -0.72, pitch: 0.56, dist: 34, tx: 12.2, ty: 13.0, tz: 1.4 };
+let targetCam = { ...cam };
+const PRESETS = {
+  iso:   { yaw: -0.72, pitch: 0.56, dist: 34, tx: 12.2, ty: 13.0, tz: 1.4 },
+  aisle: { yaw: -1.56, pitch: 0.22, dist: 16, tx: 12.1, ty: 14.0, tz: 1.6 },
+  top:   { yaw: -Math.PI / 2, pitch: 1.48, dist: 38, tx: 12.2, ty: 13.0, tz: 0 }
+};
+
+// DOĞRU SAĞ-EL PROJEKSİYON (rx = fy, ry = -fx => uz > 0 => +Z YUKARI!)
+function proj(x, y, z) {
+  const cx = cam.tx + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw);
+  const cy = cam.ty + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw);
+  const cz = cam.tz + cam.dist * Math.sin(cam.pitch);
+  let fx = cam.tx - cx, fy = cam.ty - cy, fz = cam.tz - cz;
+  const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
+  let rx = fy, ry = -fx, rz = 0;
+  const rl = Math.hypot(rx, ry) || 1; rx /= rl; ry /= rl;
+  const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+
+  const px = x - cx, py = y - cy, pz = z - cz;
+  const vx = px * rx + py * ry + pz * rz;
+  const vy = px * ux + py * uy + pz * uz;
+  const vz = px * fx + py * fy + pz * fz;
+  if (vz < 0.3) return null;
+  const fov = Math.min(W, H) * 0.96;
+  return { sx: W * 0.5 + (vx / vz) * fov, sy: H * 0.52 - (vy / vz) * fov, depth: vz, scale: fov / vz };
+}
+
+function poly(pts3, fill, stroke, lw = 1) {
+  const ps = pts3.map(p => proj(p[0], p[1], p[2]));
+  if (ps.some(p => !p)) return;
+  ctx.beginPath(); ctx.moveTo(ps[0].sx, ps[0].sy);
+  for (let i = 1; i < ps.length; i++) ctx.lineTo(ps[i].sx, ps[i].sy);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
+function addBox(list, x0, y0, z0, x1, y1, z1, cols) {
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
+  const faces = [
+    { pts: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], c: cols.top, k: [cx, cy, z1] },
+    { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], c: cols.s1,  k: [cx, y0, cz] },
+    { pts: [[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], c: cols.s1,  k: [cx, y1, cz] },
+    { pts: [[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1]], c: cols.s2,  k: [x0, cy, cz] },
+    { pts: [[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]], c: cols.s2,  k: [x1, cy, cz] }
+  ];
+  for (const f of faces) {
+    const pr = proj(f.k[0], f.k[1], f.k[2]);
+    if (pr) list.push({ depth: pr.depth, draw: () => poly(f.pts, f.c, cols.line, cols.lw || 0.7) });
+  }
+}
+
+function drawHolo(res) {
+  const S = 126;
+  hctx.clearRect(0, 0, S, S);
+  hctx.fillStyle = "#090d14"; hctx.fillRect(0, 0, S, S);
+  if (!res || !res.awake || !res.holo) {
+    hctx.fillStyle = "#8b9bb0"; hctx.font = "11px system-ui"; hctx.textAlign = "center";
+    hctx.fillText("Etiket uyanmadı", S / 2, S / 2);
+    return;
+  }
+  const span = res.holo.span || 3.0;
+  const cx = res.tag.x, cy = res.tag.y;
+  const vals = res.holo.pts.map(p => p.val);
+  const vmin = Math.min(...vals), vmax = Math.max(...vals) + 1e-9;
+
+  for (const p of res.holo.pts) {
+    const nx = (p.gx - (cx - span)) / (2 * span);
+    const ny = 1 - (p.gy - (cy - span)) / (2 * span);
+    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) continue;
+    const t = Math.pow((p.val - vmin) / (vmax - vmin), 2.2);
+    const r = Math.round(255 * Math.min(1, t * 1.5));
+    const g = Math.round(210 * Math.max(0, t - 0.25));
+    const b = Math.round(180 * (1 - t) * 0.45);
+    hctx.fillStyle = `rgb(${r},${g},${b})`;
+    const sz = state.arch === "rssi" ? 13 : 5;
+    hctx.fillRect(nx * S - sz / 2, ny * S - sz / 2, sz, sz);
+  }
+  // Gerçek yer (camgöbeği artı) ve tahmin (kırmızı daire)
+  const tx = S / 2, ty = S / 2;
+  hctx.strokeStyle = "#39c5cf"; hctx.lineWidth = 1.6;
+  hctx.beginPath(); hctx.moveTo(tx - 6, ty); hctx.lineTo(tx + 6, ty); hctx.moveTo(tx, ty - 6); hctx.lineTo(tx, ty + 6); hctx.stroke();
+
+  const ex = ((res.est.x - (cx - span)) / (2 * span)) * S;
+  const ey = (1 - (res.est.y - (cy - span)) / (2 * span)) * S;
+  hctx.strokeStyle = "#ff4d5a"; hctx.lineWidth = 2;
+  hctx.beginPath(); hctx.arc(ex, ey, 4.5, 0, 7); hctx.stroke();
+}
+
+function updateUI() {
+  const S = STDS[state.std];
+  $("btk-tag").innerHTML = `<span class="tag ${S.btk.cls}">${S.btk.txt}</span>`;
+  const archDesc = {
+    rssi: "8 sabit tavan anteni yalnızca RSSI gücüyle konum kestirir. Ucuzdur ama depo yansımaları yüzünden kaba bölge (~1,5–3 m) verir.",
+    aoa: "6 kompakt tavan faz dizisi (2×2 eleman @ λ/4 = 8,7 cm — grating lobe yok!). Pilsiz 2 TL etiketleri hareketsiz ~20–40 cm ile bulur.",
+    sar: "Koridorlar üstündeki tavan rayında kayan TEK anten 28 faz örneği toplar (Sentetik Açıklık / SAR). En ucuz donanımla ~8–20 cm hassasiyet!"
+  };
+  $("arch-desc").textContent = archDesc[state.arch];
+
+  const awakeRes = results.filter(r => r.awake);
+  const errs = awakeRes.map(r => r.err).sort((a, b) => a - b);
+  const p50 = errs.length ? errs[Math.floor(errs.length * 0.5)] : 99;
+  const p90 = errs.length ? errs[Math.floor(errs.length * 0.9)] : 99;
+  const bayPct = awakeRes.length ? Math.round(awakeRes.filter(r => r.bayOk).length / results.length * 100) : 0;
+
+  $("h-awake").textContent = `${awakeRes.length} / ${results.length}`;
+  $("h-err").textContent = `${(p50 * 100).toFixed(0)} cm / ${(p90 * 100).toFixed(0)} cm`;
+  $("h-bay").textContent = `%${bayPct}`;
+
+  const fmtM = v => v < 1 ? `${Math.round(v * 100)} cm` : `${v.toFixed(2).replace(".", ",")} m`;
+  const cls = v => v < 0.45 ? "good" : v < 1.5 ? "mid" : "bad";
+  $("k-p50").textContent = fmtM(p50); $("k-p50").className = cls(p50);
+  $("k-p90").textContent = fmtM(p90); $("k-p90").className = cls(p90);
+  $("k-ok").textContent = `%${bayPct}`; $("k-ok").className = bayPct >= 85 ? "good" : bayPct >= 55 ? "mid" : "bad";
+
+  // Seçili çip detayı
+  const cur = results[selIdx] || results[0];
+  $("sel-id").textContent = `${cur.tag.id} (Raf ${cur.tag.bay})`;
+  if (cur.awake) {
+    const eStr = fmtM(cur.err);
+    $("sel-meta").innerHTML = `<b>Hata: <span class="${cls(cur.err)}">${eStr}</span></b> · ${cur.bayOk ? '<span class="tag ok">DOĞRU GÖZ</span>' : '<span class="tag err">YANLIŞ GÖZ</span>'}`;
+    $("sel-detail").textContent = `Çipe ulaşan güç: ${cur.bestP.toFixed(1)} dBm (uyanma ≥ ${S.sensDbm} dBm). ${cur.tag.metal ? "⚠ Metal yakınlığı nedeniyle zayıflama var." : "Karton kutu üstünde temiz geri saçılım."} Camgöbeği + = gerçek çip, kırmızı ○ = tahmin.`;
+  } else {
+    $("sel-meta").innerHTML = `<span class="tag err">UYANAMADI (P_tag = ${cur.bestP.toFixed(1)} dBm)</span>`;
+    $("sel-detail").textContent = `Etikete ulaşan RF gücü uyanma eşiğinin (${S.sensDbm} dBm) altında kaldı. Anten ekle veya 5G-A uzun menzil moduna geç.`;
+  }
+  drawHolo(cur);
+
+  // Envanter tablosu
+  $("inv-body").innerHTML = results.map((r, i) => `
+    <tr class="${i === selIdx ? "sel" : ""}" data-idx="${i}">
+      <td><b>${r.tag.id}</b>${r.tag.metal ? " ⚙" : ""}</td>
+      <td>${r.tag.bay}</td>
+      <td class="n">${r.bestP.toFixed(0)} dBm</td>
+      <td class="n">${r.awake ? fmtM(r.err) : "—"}</td>
+      <td class="n"><span class="tag ${!r.awake ? "err" : r.bayOk ? "ok" : "warn"}">${!r.awake ? "YOK" : r.bayOk ? "OK" : "KAYIK"}</span></td>
+    </tr>`).join("");
+  $("inv-body").querySelectorAll("tr").forEach(tr => tr.addEventListener("click", () => {
+    selIdx = +tr.dataset.idx; updateUI();
+  }));
+
+  // BOM tablosu
+  const bm = BOM_DATA[state.arch][state.std];
+  $("bom-body").innerHTML = bm.rows.map(r => `<tr${r[0].startsWith("TOPLAM") ? ' style="font-weight:700;color:#fff"' : ""}><td>${r[0]}</td><td class="n">${r[1]}</td><td>${r[2]}</td><td class="n">${r[3]}</td></tr>`).join("");
+  $("bom-note").textContent = bm.note;
+}
+
+let tagScreenPts = [];
+function drawScene() {
+  ctx.clearRect(0, 0, W, H);
+  // 1. Zemin
+  poly([[0,0,0],[WH.w,0,0],[WH.w,WH.l,0],[0,WH.l,0]], "#121923", "#344257", 1.8);
+  ctx.strokeStyle = "rgba(139,155,176,0.14)"; ctx.lineWidth = 1;
+  for (let x = 0; x <= WH.w; x += 2) {
+    const a = proj(x, 0, 0), b = proj(x, WH.l, 0);
+    if (a && b) { ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke(); }
+  }
+  for (let y = 0; y <= WH.l; y += 2) {
+    const a = proj(0, y, 0), b = proj(WH.w, y, 0);
+    if (a && b) { ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke(); }
+  }
+
+  // 2. Derinlik sıralı 3B raflar + kutular + pilsiz etiketler + tahmin pinleri
+  const list = [];
+  for (let ri = 0; ri < RACKS.length; ri++) {
+    const rk = RACKS[ri];
+    for (let b = 0; b < 6; b++) {
+      const y0 = 4.2 + b * 2.95, y1 = y0 + 2.6;
+      const lvls = [
+        { z0: 0.1, z1: 0.9, top: "#9e7449", s1: "#7f5a35", s2: "#694928" },
+        { z0: 1.05, z1: 1.88, top: "#b38455", s1: "#8d643c", s2: "#73502f" },
+        { z0: 2.02, z1: 2.88, top: (ri + b) % 3 === 0 ? "#3c6f9c" : "#a3784d", s1: (ri + b) % 3 === 0 ? "#2c5478" : "#805c38", s2: "#5c4127" }
+      ];
+      for (const lv of lvls) addBox(list, rk.x0 + 0.06, y0, lv.z0, rk.x1 - 0.06, y1, lv.z1, { ...lv, line: "rgba(10,14,20,0.45)", lw: 0.65 });
+    }
+    const lp = proj((rk.x0 + rk.x1) / 2, rk.y0 - 0.7, 3.2);
+    if (lp) list.push({ depth: lp.depth - 0.4, draw: () => {
+      ctx.font = "700 12px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "#e6edf3";
+      ctx.fillText("RAF " + rk.id, lp.sx, lp.sy);
+    }});
+  }
+
+  // Pilsiz çip konumları ve sistem tahminleri
+  tagScreenPts = [];
+  results.forEach((res, idx) => {
+    const t = res.tag;
+    const tp = proj(t.x, t.y, t.z);
+    if (tp) {
+      tagScreenPts.push({ idx, sx: tp.sx, sy: tp.sy });
+      const isSel = idx === selIdx;
+      list.push({
+        depth: tp.depth - 0.25,
+        draw: () => {
+          // Gerçek pilsiz sticker çip
+          ctx.beginPath(); ctx.arc(tp.sx, tp.sy, isSel ? 6.5 : 4.2, 0, 7);
+          ctx.fillStyle = !res.awake ? "#6e7681" : "#39c5cf";
+          ctx.fill();
+          ctx.strokeStyle = isSel ? "#ffffff" : "#071318";
+          ctx.lineWidth = isSel ? 2.2 : 1.1; ctx.stroke();
+
+          if (res.awake && res.est) {
+            const ep = proj(res.est.x, res.est.y, t.z);
+            if (ep) {
+              // Hata çizgisi
+              ctx.strokeStyle = isSel ? "#ffffff" : "rgba(255,77,90,0.65)";
+              ctx.lineWidth = isSel ? 2.0 : 1.2;
+              ctx.beginPath(); ctx.moveTo(tp.sx, tp.sy); ctx.lineTo(ep.sx, ep.sy); ctx.stroke();
+              // Tahmin noktası
+              ctx.beginPath(); ctx.arc(ep.sx, ep.sy, isSel ? 5.5 : 3.2, 0, 7);
+              ctx.fillStyle = "#ff4d5a"; ctx.fill();
+              if (isSel) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke(); }
+            }
+          }
+        }
+      });
+    }
+  });
+
+  list.sort((a, b) => b.depth - a.depth);
+  for (const item of list) item.draw();
+
+  // 3. Tavan Donanımı (Mimariye göre değişir!) + Seçili Çipe Backscatter Işınları
+  const cur = results[selIdx];
+  if (cur && cur.links) {
+    const pT = proj(cur.tag.x, cur.tag.y, cur.tag.z);
+    if (pT) {
+      for (const m of cur.links) {
+        const pA = proj(m.ant.x, m.ant.y, m.ant.z);
+        if (!pA) continue;
+        ctx.save();
+        ctx.strokeStyle = !m.awake ? "rgba(139,155,176,0.22)" : m.blocked ? "rgba(227,179,65,0.65)" : "rgba(63,185,80,0.85)";
+        ctx.lineWidth = m.awake ? 2.0 : 1.0;
+        if (m.blocked || !m.awake) ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(pA.sx, pA.sy); ctx.lineTo(pT.sx, pT.sy); ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  if (state.arch === "rssi") {
+    FIXED_ANTS.forEach((a, i) => {
+      const p = proj(a.x, a.y, a.z);
+      if (!p) return;
+      ctx.fillStyle = "#1f6feb"; ctx.strokeStyle = "#58a6ff"; ctx.lineWidth = 1.8;
+      ctx.fillRect(p.sx - 8, p.sy - 5, 16, 10); ctx.strokeRect(p.sx - 8, p.sy - 5, 16, 10);
+      ctx.font = "700 9px system-ui"; ctx.fillStyle = "#e6edf3"; ctx.textAlign = "center";
+      ctx.fillText("ANT" + (i + 1), p.sx, p.sy - 9);
+    });
+  } else if (state.arch === "aoa") {
+    AOA_CENTERS.forEach((c, i) => {
+      const p = proj(c.x, c.y, c.z);
+      if (!p) return;
+      // 2x2 Faz dizisi paneli (xArray görünümü)
+      ctx.fillStyle = "#2b1d42"; ctx.strokeStyle = "#bc8cff"; ctx.lineWidth = 1.8;
+      ctx.fillRect(p.sx - 11, p.sy - 8, 22, 16); ctx.strokeRect(p.sx - 11, p.sy - 8, 22, 16);
+      // 4 minik λ/4 patch elemanı
+      ctx.fillStyle = "#39c5cf";
+      for (const dx of [-4, 4]) for (const dy of [-3, 3]) ctx.fillRect(p.sx + dx - 1.5, p.sy + dy - 1.5, 3, 3);
+      ctx.font = "700 9px system-ui"; ctx.fillStyle = "#e6edf3"; ctx.textAlign = "center";
+      ctx.fillText("FAZ DİZİ " + (i + 1), p.sx, p.sy - 12);
+    });
+  } else {
+    // Tavan Rayı SAR: 3 ray + canlı kayan tek okuyucu arabası + RF tarama konisi!
+    const railIdx = Math.floor(sweepT / 2) % 3;
+    const phase = sweepT % 2;
+    const yPos = phase < 1 ? 3.5 + phase * 19.0 : 22.5 - (phase - 1) * 19.0;
+    SAR_RAILS.forEach((rx, i) => {
+      const a = proj(rx, 3.0, 4.65), b = proj(rx, 23.0, 4.65);
+      if (a && b) {
+        ctx.strokeStyle = i === railIdx ? "#39c5cf" : "rgba(139,155,176,0.35)";
+        ctx.lineWidth = i === railIdx ? 2.6 : 1.4;
+        ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+      }
+    });
+    const rx = SAR_RAILS[railIdx];
+    const car = proj(rx, yPos, 4.6);
+    if (car) {
+      // Aşağıya doğru RF süpürme konisi
+      const cL = proj(rx - 2.6, yPos, 0.2), cR = proj(rx + 2.6, yPos, 0.2);
+      if (cL && cR) {
+        ctx.fillStyle = "rgba(57,197,207,0.14)";
+        ctx.beginPath(); ctx.moveTo(car.sx, car.sy); ctx.lineTo(cL.sx, cL.sy); ctx.lineTo(cR.sx, cR.sy); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = "#39c5cf"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8;
+      ctx.fillRect(car.sx - 12, car.sy - 6, 24, 12); ctx.strokeRect(car.sx - 12, car.sy - 6, 24, 12);
+      ctx.font = "700 9px system-ui"; ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+      ctx.fillText("SAR OKUYUCU", car.sx, car.sy - 11);
+    }
+  }
+}
+
+let lastT = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  sweepT += dt * 0.22;
+  for (const k of ["yaw", "pitch", "dist", "tx", "ty", "tz"]) {
+    cam[k] += (targetCam[k] - cam[k]) * Math.min(1, dt * 8);
+  }
+  drawScene();
+  requestAnimationFrame(tick);
+}
+
+// Orbit + zoom + çip seçme
+let drag = false, moved = false, lx = 0, ly = 0;
+cv.addEventListener("pointerdown", e => { drag = true; moved = false; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - lx, dy = e.clientY - ly;
+  if (Math.hypot(dx, dy) > 3) moved = true;
+  targetCam.yaw -= dx * 0.007;
+  targetCam.pitch = Math.max(0.14, Math.min(1.52, targetCam.pitch + dy * 0.006));
+  lx = e.clientX; ly = e.clientY;
+});
+cv.addEventListener("pointerup", e => {
+  drag = false;
+  if (!moved) {
+    const rect = cv.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    let best = -1, bd = 26;
+    for (const p of tagScreenPts) {
+      const d = Math.hypot(p.sx - mx, p.sy - my);
+      if (d < bd) { bd = d; best = p.idx; }
+    }
+    if (best >= 0) { selIdx = best; updateUI(); }
+  }
+});
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  targetCam.dist = Math.max(12, Math.min(70, targetCam.dist * (e.deltaY > 0 ? 1.08 : 0.92)));
+}, { passive: false });
+
+function runAll() {
+  results = scanWarehouse(state.arch, state.std, state.seed);
+  updateUI();
+}
+function bindSeg(id, key) {
+  $(id).querySelectorAll("button").forEach(btn => btn.addEventListener("click", () => {
+    $(id).querySelectorAll("button").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    state[key] = btn.dataset.v;
+    runAll();
+  }));
+}
+bindSeg("seg-arch", "arch");
+bindSeg("seg-std", "std");
+$("btn-rescan").addEventListener("click", () => { state.seed += 7; runAll(); });
+document.querySelectorAll("[data-cam]").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("[data-cam]").forEach(b => b.classList.remove("on"));
+  btn.classList.add("on");
+  targetCam = { ...PRESETS[btn.dataset.cam] };
+}));
+
+function resize() {
+  DPR = Math.min(2, devicePixelRatio || 1);
+  W = cv.parentElement.clientWidth; H = cv.parentElement.clientHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener("resize", resize);
+resize();
+runAll();
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
