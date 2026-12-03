@@ -7,9 +7,15 @@
 
 Pilsiz, elektriksiz ve internetsiz çalışan **866,5 MHz RF enerji hasatlı akıllı backscatter etiketi** (KiCad 10 PCB + Gerber + BOM + SPICE simülasyonu + çakışma önlemeli C yazılımı + ESP32/SX1262 verici + RTL-SDR Python çözücü + **resimli elde yapım rehberi**) ve **faz/açı tabanlı otomatik 3B depo konumlandırma sistemi**.
 
-> 👉 **Kendi elinle havyayla yapıp masada çalıştırmak istiyorsan doğrudan buraya geç:** [**Resimli Elde Yapım & 4 Adımlı Test Rehberi (`docs/ELDE_YAPIM_VE_TEST_REHBERI.md`)**](docs/ELDE_YAPIM_VE_TEST_REHBERI.md)
+> 🏠 **HİÇ FABRİKA BEKLEMEDEN EVDE SIFIRDAN YAPMAK İSTİYORSAN BURADAN BAŞLA:**  
+> 👉 [**Fotoğraflı "Evde Sıfırdan Nasıl Yapılır?" Rehberi — Malzemeler, 1:1 Çıktı, Pleksi/Ütüyle PCB Basımı, Lehimleme ve Masada Test (`docs/EVDE_SIFIRDAN_YAPIM_REHBERI.md`)**](docs/EVDE_SIFIRDAN_YAPIM_REHBERI.md)  
+> 👉 [**Detaylı Renk Kodlu Lehim Haritası & Sorun Giderme (`docs/ELDE_YAPIM_VE_TEST_REHBERI.md`)**](docs/ELDE_YAPIM_VE_TEST_REHBERI.md)
 
-![v4.1 DIY Elde Lehimleme Haritası](docs/images/diy_lehim_haritasi.png)
+| 1) Masadaki Malzemeler | 2) Evde Ütü & Eritmeyle PCB Basımı |
+| :---: | :---: |
+| ![Malzemeler](docs/images/gorsel_01_malzemeler.jpg) | ![Evde PCB Basımı](docs/images/gorsel_02_evde_pcb_basimi.jpg) |
+| **3) Elde Havyayla SMD Lehimleme** | **4) Masada Pilsiz `2,85 V` & RTL-SDR Testi** |
+| ![Elde Lehimleme](docs/images/gorsel_03_elde_lehimleme.jpg) | ![Masada Test](docs/images/gorsel_04_masada_test.jpg) |
 
 ---
 
