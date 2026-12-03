@@ -1,0 +1,11 @@
+(kicad_sch
+  (version 20231120) (generator "antigravity_v4_diy") (generator_version "4.1") (uuid "97fb39b5-9b2a-4bbe-bde5-97eb69202406") (paper "A4")
+  (title_block
+    (title "v4.1 DIY Hand-Solderable Thin 0.6mm FR-4 — Adjustable T-Match 866.5MHz Tag")
+    (date "2026-12-04") (rev "4.1") (company "Barkod-5G / DIY Passive IoT")
+    (comment 1 "100% hand-solderable 0603 + 0805 + SOT-23 + SOT-23-6 (PIC10LF322-I/OT)")
+    (comment 2 "Balun-less T-Match with J_TL/J_TR 0R tuning jumpers + C_TUNE DNP + 4 test pads + break-away ICSP")
+  )
+  (lib_symbols)
+  (text "v4.1 DIY (ELDE LEHIMLENEBILIR INCE 0.6 mm FR-4 — 72x22x1.4 mm)\n1) Balunsuz Ayarlanabilir T-Match Dipol: Dis kol a=40 mm | J_TL/J_TR (0R) lehimlenirse a=35 mm + C_TUNE opsiyonel\n2) 4-Kademe SMS7630-005LF Dickson + Z1 3.3V + TEK 10 uF 0805 depo kondansatoru\n3) 150 nA Soguk Baslatma: U1 TPS3839G25 -> Q3 BSS138 + R_PU 10M -> Q1 DMG2305UX P-MOSFET\n4) U2 PIC10LF322-I/OT (SOT-23-6!) -> R_G 10k -> Q2 BF1212 Backscatter (R_PD 1M, C_BLK 100pF)\n5) 4 Buyuk Test Padi (TP_GND, TP_SW, TP_VDD, TP_VR) + Makasla Kesilebilir 10 mm ICSP Kulakcigi" (exclude_from_sim no) (at 20 35 0) (effects (font (size 2.0 2.0)) (justify left top)) (uuid "5edf7012-2e5f-445c-af87-4b8993598cff"))
+)

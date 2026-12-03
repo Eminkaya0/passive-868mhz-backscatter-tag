@@ -1,0 +1,83 @@
+.title KiCad schematic
+.model __D2A D
++            is=5u
++            rs=20
++            n=1.05
++            tt=10p
++            cjo=0.14p
++            vj=0.34
++            mj=0.40
++            eg=0.69
++            xti=2
++            bv=2.5
++            ibv=100u
+.model __D2B D
++            is=5u
++            rs=20
++            n=1.05
++            tt=10p
++            cjo=0.14p
++            vj=0.34
++            mj=0.40
++            eg=0.69
++            xti=2
++            bv=2.5
++            ibv=100u
+.model __Z1 D
++           is=1p
++           rs=5
++           n=1.1
++           bv=3.3
++           ibv=1m
+.model __S_BS SW
++             vt=1.0
++             ron=4
++             roff=1Meg
+.model __D1B D
++            is=5u
++            rs=20
++            n=1.05
++            tt=10p
++            cjo=0.14p
++            vj=0.34
++            mj=0.40
++            eg=0.69
++            xti=2
++            bv=2.5
++            ibv=100u
+.model __D1A D
++            is=5u
++            rs=20
++            n=1.05
++            tt=10p
++            cjo=0.14p
++            vj=0.34
++            mj=0.40
++            eg=0.69
++            xti=2
++            bv=2.5
++            ibv=100u
+.tran 0.15n 20u 0 0.15n
+.model SW_COLD SW(vt=2.15 vh=0.20 ron=2 roff=100Meg)
+D2A Net-_D1B-K_ Net-_D2A-K_ __D2A
+D2B Net-_D2A-K_ /V_RECT __D2B
+C6 /V_RECT 0 33p
+DZ1 0 /V_RECT __Z1
+C5 Net-_D1B-K_ 0 33p
+C4 /RF_IN Net-_D2A-K_ 33p
+R_ANT /ANT_EMF Net-_L_TMATCH-Pad1_ 25.4
+L_TMATCH Net-_L_TMATCH-Pad1_ /RF_IN 51.2n
+V1 /ANT_EMF 0 DC 0 SIN( 0 0.1795 866.5Meg 0 0 0 ) AC 1  
+C_PAD /RF_IN 0 0.25p
+C_BLK /RF_IN Net-_S_BS-N+_ 100p
+S_BS Net-_S_BS-N+_ 0 /SW_CTRL 0 __S_BS
+V2 /SW_CTRL 0 PULSE( 0 2.2 12u 5n 5n 995n 2u ) 
+C3 /RF_IN Net-_D1A-K_ 33p
+D1B Net-_D1A-K_ Net-_D1B-K_ __D1B
+D1A 0 Net-_D1A-K_ __D1A
+C_ST /V_RECT 0 220p
+S_LOAD /V_RECT /VDD_MCU /V_RECT 0 SW_COLD
+R_SUP /V_RECT 0 15Meg
+C7 /VDD_MCU 0 22p
+R_PIC10 /VDD_MCU 0 18k
+.end
